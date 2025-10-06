@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CS skillset</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #0a0a1a;
+            color: #ffffff;
+        }
+        
+        #container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        
+        #ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        
+        #info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(10, 10, 26, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 350px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            pointer-events: auto;
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 15px;
+            color: #4fc3f7;
+        }
+        
+        p {
+            font-size: 16px;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+        
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(10, 10, 26, 0.8);
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            pointer-events: auto;
+        }
+        
+        #resume-link {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 8px 15px;
+            background: linear-gradient(45deg, #6b5ce7, #ff79c6);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: 500;
+            transition: transform 0.3s, box-shadow 0.3s;
+            pointer-events: auto;
+        }
+        
+        #resume-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(107, 92, 231, 0.4);
+        }
+        
+        #star-details {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 10, 26, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 80%;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 100, 255, 0.3);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: none;
+            pointer-events: auto;
+            z-index: 100;
+        }
+        
+        #star-details h2 {
+            color: #4fc3f7;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+        
+        #star-details p {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+        
+        #close-details {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #ff79c6;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        .skill-level {
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        
+        .skill-level-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #6b5ce7, #ff79c6);
+            border-radius: 3px;
+        }
+        
+        @media (max-width: 768px) {
+            #info-panel {
+                max-width: calc(100% - 40px);
+            }
+            
+            #instructions {
+                bottom: 10px;
+                left: 10px;
+                right: 10px;
+                text-align: center;
+            }
+        }
+        
+        .loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #0a0a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: #6b5ce7;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Skill label styles */
+        .skill-label {
+            position: absolute;
+            color: white;
+            font-size: 12px;
+            font-weight: 500;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+            pointer-events: none;
+            z-index: 5;
+            white-space: nowrap;
+            transform: translate(-50%, -50%);
+        }
+        
+        /* Category selector */
+        #category-selector {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(10, 10, 26, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 100, 255, 0.2);
+            pointer-events: auto;
+            max-width: 250px;
+        }
+        
+        #category-selector h3 {
+            color: #4fc3f7;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .category-option {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+        
+        .category-option:hover {
+            background: rgba(100, 100, 255, 0.1);
+        }
+        
+        .category-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .category-option.active {
+            background: rgba(100, 100, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    
+    <div class="loading">
+        <div class="spinner"></div>
+    </div>
+    
+    <div id="container"></div>
+    
+    <div id="ui-container">
+        <div id="info-panel">
+            <h1>My Computer Science skillset</h1>
+            <p>Each node represents a different skill I've developed.</p>
+            <a href="https://drive.google.com/file/d/1byanrNjDEXywUjZpbpkn8oGTeBMiRWk8/view?usp=sharing" id="resume-link">CV</a>
+        </div>
+        
+        <div id="category-selector">
+            <h3>Skill Categories</h3>
+            <div id="category-list"></div>
+        </div>
+        
+        <div id="instructions">
+            Drag to rotate the constellation | Scroll to zoom | Click on a star to view details
+        </div>
+        
+        <div id="star-details">
+            <button id="close-details">✕</button>
+            <h2>Skill Title</h2>
+            <p>Detailed description of this skill and my experience with it.</p>
+            <p>Projects: Example Project 1, Example Project 2</p>
+            <p>Proficiency: Advanced</p>
+        </div>
+    </div>
+
+    <script>
+        let scene, camera, renderer, stars = [];
+        let constellations = [];
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        let skillLabels = [];
+        let activeCategory = 'all';
+        
+        const skillsData = [
+            {
+                "name": "Python",
+                "category": "Programming Languages",
+                "subcategory": "General Purpose",
+                "description": "Started learning during high school for IT Olympics. Used for algorithms, TurtlePy, Tkinter, and later for data science with NumPy, SciPy, and machine learning.",
+                "proficiency": 85,
+                "experience_years": 5,
+                "projects": ["IT Olympics", "Data Analysis", "Machine Learning Projects", "Numerical Methods"],
+                "tags": ["Backend", "Data Science", "Scripting", "Automation"],
+                "position": { "x": 5, "y": 1, "z": 0 }
+            },
+            {
+                "name": "C++",
+                "category": "Programming Languages",
+                "subcategory": "Systems Programming",
+                "description": "Learned in high school with Arduino microcontroller programming. Later used with Qt for application development and JUCE for VST3 plugin development.",
+                "proficiency": 80,
+                "experience_years": 4,
+                "projects": ["Arduino Projects", "Qt Applications", "VST3 Plugins", "Physics Simulations"],
+                "tags": ["Embedded", "Desktop Apps", "Audio Processing"],
+                "position": { "x": 7, "y": 0, "z": -1 }
+            },
+            {
+                "name": "JavaScript/TypeScript",
+                "category": "Web Development",
+                "subcategory": "Frontend & Backend",
+                "description": "Learned building websites, expanded with modern frameworks and TypeScript for type-safe development.",
+                "proficiency": 75,
+                "experience_years": 3,
+                "projects": ["SableAtelier", "Web Applications", "Personal Websites", "React Apps"],
+                "tags": ["Frontend", "Fullstack", "Web Apps"],
+                "position": { "x": 1, "y": 2, "z": 1 }
+            },
+            {
+                "name": "C#",
+                "category": "Programming Languages",
+                "subcategory": "Enterprise Development",
+                "description": "Learned building Windows Forms applications in college, used for desktop application development.",
+                "proficiency": 40,
+                "experience_years": 1,
+                "projects": ["JSON/XML/CSV Converter", "Windows Forms Apps"],
+                "tags": ["Desktop", "Enterprise"],
+                "position": { "x": 9, "y": -1, "z": -2 }
+            },
+            {
+                "name": "Rust",
+                "category": "Programming Languages",
+                "subcategory": "Systems Programming",
+                "description": "Learned basics for memory-safe systems programming and performance-critical applications.",
+                "proficiency": 30,
+                "experience_years": 1,
+                "projects": ["Learning Projects", "System Tools"],
+                "tags": ["Systems", "Memory Safety", "Performance"],
+                "position": { "x": 3, "y": -2, "z": 0 }
+            },
+            {
+                "name": "PHP",
+                "category": "Programming Languages",
+                "subcategory": "Backend",
+                "description": "As a part of my web app dev class, I used PHP for backend development.",
+                "proficienncy": 80,
+                "experience_years": 2,
+                "projects": ["SableAtelier","Web Applications", "Personal Websites"],
+                "tags": ["Backend"],
+                "position": { "x": 3, "y": 1, "z": 1 }
+            },
+            {
+                "name": "HTML/CSS",
+                "category": "Web Development",
+                "subcategory": "Frontend",
+                "description": "Learned in high school, foundation for all web development projects including sableatelier.com.",
+                "proficiency": 85,
+                "experience_years": 5,
+                "projects": ["Personal Websites", "sableatelier.com", "Web Applications"],
+                "tags": ["Frontend", "UI/UX", "Responsive Design"],
+                "position": { "x": 2, "y": 2, "z": 1 }
+            },
+            {
+                "name": "React",
+                "category": "Web Development",
+                "subcategory": "Frontend Frameworks",
+                "description": "Modern frontend framework learned for building interactive user interfaces and single-page applications.",
+                "proficiency": 70,
+                "experience_years": 2,
+                "projects": ["Web Applications", "Personal Projects"],
+                "tags": ["Frontend", "SPA", "Components"],
+                "position": { "x": 1, "y": 3, "z": 0 }
+            },
+            {
+                "name": "Node.js",
+                "category": "Web Development",
+                "subcategory": "Backend",
+                "description": "JavaScript runtime for server-side development, used for building scalable web applications.",
+                "proficiency": 65,
+                "experience_years": 2,
+                "projects": ["Web Servers", "API Development"],
+                "tags": ["Backend", "JavaScript", "APIs"],
+                "position": { "x": 0, "y": 2, "z": 3 }
+            },
+            {
+                "name": "Django",
+                "category": "Web Development",
+                "subcategory": "Backend Frameworks",
+                "description": "Python web framework for rapid development of secure and maintainable websites.",
+                "proficiency": 50,
+                "experience_years": 1,
+                "projects": ["Web Applications", "Learning Projects"],
+                "tags": ["Backend", "Python", "Fullstack"],
+                "position": { "x": -1, "y": 1, "z": 5 }
+            },
+            {
+                "name": "PyTorch",
+                "category": "Artificial Intelligence",
+                "subcategory": "Deep Learning",
+                "description": "Used for machine learning projects including AI model for data extraction from PDF receipts.",
+                "proficiency": 75,
+                "experience_years": 2,
+                "projects": ["PDF Data Extraction", "Model Training", "statxplorer Project"],
+                "tags": ["ML", "Deep Learning", "Neural Networks"],
+                "position": { "x": -3, "y": 2, "z": 3 }
+            },
+            {
+                "name": "TensorFlow",
+                "category": "Artificial Intelligence",
+                "subcategory": "Deep Learning",
+                "description": "Machine learning framework used for various AI projects and model development.",
+                "proficiency": 70,
+                "experience_years": 2,
+                "projects": ["AI Models", "Data Processing"],
+                "tags": ["ML", "Deep Learning", "Keras"],
+                "position": { "x": -3, "y": -1, "z": 2 }
+            },
+            {
+                "name": "scikit-learn",
+                "category": "Artificial Intelligence",
+                "subcategory": "Machine Learning",
+                "description": "Machine learning library for traditional ML algorithms and data preprocessing.",
+                "proficiency": 80,
+                "experience_years": 2,
+                "projects": ["Data Analysis", "Model Training", "Feature Engineering"],
+                "tags": ["ML", "Data Science", "Algorithms"],
+                "position": { "x": -1, "y": -1, "z": 3 }
+            },
+            {
+                "name": "Hugging Face",
+                "category": "Artificial Intelligence",
+                "subcategory": "NLP & Transformers",
+                "description": "Used transformer models and community resources for natural language processing tasks.",
+                "proficiency": 65,
+                "experience_years": 1,
+                "projects": ["NLP Models", "Community Models"],
+                "tags": ["NLP", "Transformers", "Pretrained Models"],
+                "position": { "x": -2, "y": 1, "z": 2 }
+            },
+            {
+                "name": "LangChain",
+                "category": "Artificial Intelligence",
+                "subcategory": "LLM Applications",
+                "description": "Framework for developing applications with large language models and AI agents.",
+                "proficiency": 60,
+                "experience_years": 1,
+                "projects": ["AI Applications", "LLM Integration"],
+                "tags": ["LLM", "AI Agents", "Applications"],
+                "position": { "x": -3, "y": 0, "z": 1 }
+            },
+            {
+                "name": "MySQL",
+                "category": "Databases",
+                "subcategory": "Relational Databases",
+                "description": "Used for database design and website development, managing structured data efficiently.",
+                "proficiency": 75,
+                "experience_years": 3,
+                "projects": ["Database Design", "Website Backends", "Data Storage Solutions"],
+                "tags": ["SQL", "Relational", "Backend"],
+                "position": { "x": 1, "y": -2, "z": 1 }
+            },
+            {
+                "name": "SQLite",
+                "category": "Databases",
+                "subcategory": "Embedded Databases",
+                "description": "Lightweight database used for local storage and smaller applications.",
+                "proficiency": 70,
+                "experience_years": 3,
+                "projects": ["Mobile Apps", "Local Storage", "Prototyping"],
+                "tags": ["Embedded", "Lightweight", "Local Storage"],
+                "position": { "x": 2, "y": -1, "z": 1 }
+            },
+            {
+                "name": "MS Access",
+                "category": "Databases",
+                "subcategory": "Desktop Databases",
+                "description": "Used for basic database design during high school and polish maturity examination.",
+                "proficiency": 60,
+                "experience_years": 2,
+                "projects": ["School Projects", "Basic Databases"],
+                "tags": ["Desktop", "GUI", "Basic"],
+                "position": { "x": 0, "y": -2, "z": 0 }
+            },
+            {
+                "name": "Ubuntu Server",
+                "category": "Infrastructure & DevOps",
+                "subcategory": "Operating Systems",
+                "description": "Built private home server with Ubuntu LTS for various services and network administration.",
+                "proficiency": 80,
+                "experience_years": 3,
+                "projects": ["Home Server", "Network Administration", "OpenVPN Setup"],
+                "tags": ["Linux", "Server", "Administration"],
+                "position": { "x": -2, "y": -2, "z": -1 }
+            },
+            {
+                "name": "Docker",
+                "category": "Infrastructure & DevOps",
+                "subcategory": "Containerization",
+                "description": "Used for containerizing applications and creating reproducible development environments.",
+                "proficiency": 70,
+                "experience_years": 2,
+                "projects": ["Application Deployment", "Development Environments"],
+                "tags": ["Containers", "DevOps", "Deployment"],
+                "position": { "x": -1, "y": -3, "z": 0 }
+            },
+            {
+                "name": "OpenVPN",
+                "category": "Infrastructure & DevOps",
+                "subcategory": "Networking",
+                "description": "Set up VPN for secure remote access to home network and services.",
+                "proficiency": 75,
+                "experience_years": 2,
+                "projects": ["Home VPN", "Remote Access"],
+                "tags": ["Networking", "Security", "VPN"],
+                "position": { "x": -3, "y": -2, "z": -1 }
+            },
+            {
+                "name": "Wireshark",
+                "category": "Infrastructure & DevOps",
+                "subcategory": "Network Analysis",
+                "description": "Used for traffic monitoring and network protocol analysis during college.",
+                "proficiency": 65,
+                "experience_years": 1,
+                "projects": ["Network Analysis", "Traffic Monitoring"],
+                "tags": ["Networking", "Analysis", "Security"],
+                "position": { "x": -2, "y": -3, "z": -2 }
+            },
+            {
+                "name": "Samba",
+                "category": "Infrastructure & DevOps",
+                "subcategory": "File Sharing",
+                "description": "Configured for storage sharing across network between different operating systems.",
+                "proficiency": 70,
+                "experience_years": 2,
+                "projects": ["Network Storage", "File Sharing"],
+                "tags": ["Networking", "File Systems", "Cross-platform"],
+                "position": { "x": -1, "y": -2, "z": -2 }
+            },
+            {
+                "name": "MATLAB",
+                "category": "Scientific Computing",
+                "subcategory": "Numerical Analysis",
+                "description": "Used for Physics simulations, advanced calculus, and implementing numerical methods.",
+                "proficiency": 75,
+                "experience_years": 2,
+                "projects": ["Physics Simulations", "Advanced Calculus", "Numerical Methods"],
+                "tags": ["Scientific", "Simulation", "Mathematics"],
+                "position": { "x": 3, "y": -1, "z": -2 }
+            },
+            {
+                "name": "R Studio",
+                "category": "Scientific Computing",
+                "subcategory": "Statistical Analysis",
+                "description": "Used for solving linear equations, matrix decompositions, and statistical data analysis.",
+                "proficiency": 65,
+                "experience_years": 1,
+                "projects": ["Linear Algebra", "Statistical Analysis", "Data Calculus"],
+                "tags": ["Statistics", "Data Analysis", "Mathematics"],
+                "position": { "x": 2, "y": -2, "z": -1 }
+            },
+            {
+                "name": "NumPy/SciPy",
+                "category": "Scientific Computing",
+                "subcategory": "Python Libraries",
+                "description": "Used for numerical methods, approximations, and precise scientific calculations in Python.",
+                "proficiency": 80,
+                "experience_years": 3,
+                "projects": ["Numerical Methods", "Scientific Computing", "Data Analysis"],
+                "tags": ["Python", "Scientific", "Mathematics"],
+                "position": { "x": 1, "y": -1, "z": -5 }
+            },
+            {
+                "name": "Pandas",
+                "category": "Data Science",
+                "subcategory": "Data Manipulation",
+                "description": "Used for data analysis, manipulation, and preparation for machine learning projects.",
+                "proficiency": 75,
+                "experience_years": 2,
+                "projects": ["Data Analysis", "Data Preparation", "ML Projects"],
+                "tags": ["Data Science", "Analysis", "Python"],
+                "position": { "x": 0, "y": 0, "z": 3 }
+            },
+            {
+                "name": "Streamlit",
+                "category": "Data Science",
+                "subcategory": "Data Applications",
+                "description": "Used for creating interactive web applications for data science and machine learning projects.",
+                "proficiency": 60,
+                "experience_years": 1,
+                "projects": ["Data Apps", "ML Demos", "Interactive Visualizations"],
+                "tags": ["Web Apps", "Data Visualization", "Python"],
+                "position": { "x": 1, "y": 1, "z": 3 }
+            },
+            {
+                "name": "Flask",
+                "category": "Web Development",
+                "subcategory": "Microframeworks",
+                "description": "Lightweight Python web framework used for building APIs and web services.",
+                "proficiency": 65,
+                "experience_years": 2,
+                "projects": ["APIs", "Web Services", "ML Deployment"],
+                "tags": ["Python", "Backend", "APIs"],
+                "position": { "x": -1, "y": 2, "z": 4 }
+            },
+            {
+                "name": "Qt",
+                "category": "Desktop Development",
+                "subcategory": "GUI Frameworks",
+                "description": "Used for standalone application development in C++ with cross-platform capabilities.",
+                "proficiency": 70,
+                "experience_years": 2,
+                "projects": ["Desktop Applications", "Cross-platform Apps"],
+                "tags": ["C++", "GUI", "Cross-platform"],
+                "position": { "x": 5, "y": 3, "z": -1 }
+            },
+            {
+                "name": "JUCE",
+                "category": "Desktop Development",
+                "subcategory": "Audio Applications",
+                "description": "Used for VST3 plugin development and audio processing applications.",
+                "proficiency": 60,
+                "experience_years": 1,
+                "projects": ["VST3 Plugins", "Audio Applications"],
+                "tags": ["C++", "Audio", "Plugins"],
+                "position": { "x": 7, "y": 2, "z": 0 }
+            },
+            {
+                "name": "Android Studio",
+                "category": "Mobile Development",
+                "subcategory": "Android Development",
+                "description": "Used with JetBrains tools for mobile app development on Android platform.",
+                "proficiency": 50,
+                "experience_years": 1,
+                "projects": ["Mobile Apps", "Learning Projects"],
+                "tags": ["Mobile", "Java/Kotlin", "Android"],
+                "position": { "x": 2, "y": 3, "z": -1 }
+            },
+            {
+                "name": "JetBrains Tools",
+                "category": "Development Tools",
+                "subcategory": "IDEs",
+                "description": "Proficient with JetBrains IDEs for various programming languages and development workflows.",
+                "proficiency": 85,
+                "experience_years": 4,
+                "projects": ["All Development Projects"],
+                "tags": ["IDEs", "Productivity", "Debugging"],
+                "position": { "x": 0, "y": 3, "z": -1 }
+            },
+            {
+                "name": "LABVIEW",
+                "category": "Embedded Systems",
+                "subcategory": "Measurement Systems",
+                "description": "Used in measurements environment, applying electronics knowledge with programming skills.",
+                "proficiency": 60,
+                "experience_years": 1,
+                "projects": ["Measurement Systems", "Electronics Integration"],
+                "tags": ["Embedded", "Measurement", "Visual Programming"],
+                "position": { "x": 4, "y": 6, "z": 0 }
+            },
+            {
+                "name": "Arduino",
+                "category": "Embedded Systems",
+                "subcategory": "Microcontrollers",
+                "description": "Used for microcontroller programming and electronics projects during high school.",
+                "proficiency": 70,
+                "experience_years": 3,
+                "projects": ["Microcontroller Projects", "Electronics", "IoT Prototypes"],
+                "tags": ["Embedded", "Electronics", "IoT"],
+                "position": { "x": 3, "y": 6, "z": 1 }
+            },
+            {
+                "name": "VMware VirtualBox",
+                "category": "Infrastructure & DevOps",
+                "subcategory": "Virtualization",
+                "description": "Used for creating virtual environments for testing and development across different OS.",
+                "proficiency": 75,
+                "experience_years": 3,
+                "projects": ["Virtual Environments", "Testing", "Cross-platform Development"],
+                "tags": ["Virtualization", "Testing", "Environments"],
+                "position": { "x": -2, "y": -1, "z": -3 }
+            },
+            {
+                "name": "Microsoft 365",
+                "category": "Productivity Tools",
+                "subcategory": "Office Suite",
+                "description": "Comprehensive experience with Microsoft Office tools for documentation and collaboration.",
+                "proficiency": 90,
+                "experience_years": 6,
+                "projects": ["Documentation", "Presentations", "Collaboration"],
+                "tags": ["Productivity", "Office", "Collaboration"],
+                "position": { "x": 0, "y": -3, "z": -2 }
+            },
+            {
+                "name": "Ollama",
+                "category": "Artificial Intelligence",
+                "subcategory": "Local AI",
+                "description": "Used for running large language models locally and developing AI applications.",
+                "proficiency": 55,
+                "experience_years": 1,
+                "projects": ["Local AI Models", "LLM Applications"],
+                "tags": ["LLM", "Local Deployment", "AI"],
+                "position": { "x": -3, "y": 2, "z": 1 }
+            },
+        ];
+
+        // Category definitions with colors
+        const categories = {
+            "Programming Languages": {
+                "color": "#4fc3f7",
+                "description": "Core programming languages and paradigms"
+            },
+            "Web Development": {
+                "color": "#ff79c6", 
+                "description": "Frontend, backend and fullstack web technologies"
+            },
+            "Artificial Intelligence": {
+                "color": "#6b5ce7",
+                "description": "Machine learning, deep learning and AI technologies"
+            },
+            "Databases": {
+                "color": "#50fa7b",
+                "description": "Database systems and data management technologies"
+            },
+            "Infrastructure & DevOps": {
+                "color": "#ffb86c",
+                "description": "System administration, networking and deployment"
+            },
+            "Scientific Computing": {
+                "color": "#f1fa8c",
+                "description": "Numerical analysis, simulations and scientific tools"
+            },
+            "Data Science": {
+                "color": "#bd93f9",
+                "description": "Data analysis, visualization and manipulation"
+            },
+            "Desktop Development": {
+                "color": "#ff5555",
+                "description": "Desktop applications and GUI development"
+            },
+            "Mobile Development": {
+                "color": "#8be9fd",
+                "description": "Mobile application development"
+            },
+            "Development Tools": {
+                "color": "#6272a4",
+                "description": "IDEs, version control and development utilities"
+            },
+            "Embedded Systems": {
+                "color": "#ff6e6e",
+                "description": "Microcontrollers, electronics and IoT"
+            },
+            "Productivity Tools": {
+                "color": "#a5b4cb",
+                "description": "Office software and productivity applications"
+            }
+        };
+
+        function init() {
+            scene = new THREE.Scene();
+            
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 8;
+            
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            document.getElementById('container').appendChild(renderer.domElement);
+            
+            createCategorySelector();
+            
+            createStars();
+            
+            const ambientLight = new THREE.AmbientLight(0x333333);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+            directionalLight.position.set(5, 3, 5);
+            scene.add(directionalLight);
+            
+            window.addEventListener('resize', onWindowResize);
+            document.addEventListener('click', onDocumentClick);
+            document.addEventListener('mousemove', onDocumentMouseMove);
+            document.addEventListener('mousedown', onDocumentMouseDown);
+            document.addEventListener('mouseup', onDocumentMouseUp);
+            document.addEventListener('wheel', onDocumentMouseWheel);
+            
+            document.getElementById('close-details').addEventListener('click', () => {
+                document.getElementById('star-details').style.display = 'none';
+            });
+            
+            document.querySelector('.loading').style.display = 'none';
+            
+            animate();
+        }
+        
+        function createCategorySelector() {
+            const categoryList = document.getElementById('category-list');
+            
+            const allOption = document.createElement('div');
+            allOption.className = 'category-option active';
+            allOption.innerHTML = `
+                <div class="category-color" style="background: linear-gradient(45deg, #4fc3f7, #ff79c6);"></div>
+                <span>All Categories</span>
+            `;
+            allOption.addEventListener('click', () => {
+                setActiveCategory('all');
+            });
+            categoryList.appendChild(allOption);
+            
+            Object.keys(categories).forEach(category => {
+                const option = document.createElement('div');
+                option.className = 'category-option';
+                option.innerHTML = `
+                    <div class="category-color" style="background: ${categories[category].color};"></div>
+                    <span>${category}</span>
+                `;
+                option.addEventListener('click', () => {
+                    setActiveCategory(category);
+                });
+                categoryList.appendChild(option);
+            });
+        }
+        
+        function setActiveCategory(category) {
+            activeCategory = category;
+            
+            document.querySelectorAll('.category-option').forEach(option => {
+                option.classList.remove('active');
+            });
+            document.querySelectorAll('.category-option').forEach(option => {
+                if (option.textContent.includes(category === 'all' ? 'All Categories' : category)) {
+                    option.classList.add('active');
+                }
+            });
+            
+            updateStarVisibility();
+        }
+        
+        function updateStarVisibility() {
+            stars.forEach(star => {
+                if (activeCategory === 'all' || star.userData.category === activeCategory) {
+                    star.visible = true;
+                    const labelData = skillLabels.find(label => label.star === star);
+                    if (labelData) {
+                        labelData.element.style.display = 'block';
+                    }
+                } else {
+                    star.visible = false;
+                    const labelData = skillLabels.find(label => label.star === star);
+                    if (labelData) {
+                        labelData.element.style.display = 'none';
+                    }
+                }
+            });
+            
+            constellations.forEach(constellation => {
+                constellation.visible = (activeCategory === 'all');
+            });
+        }
+        
+        function createStars() {
+            const starGeometry = new THREE.SphereGeometry(0.1, 32, 32);
+            
+            skillsData.forEach((skill, index) => {
+                const color = new THREE.Color(categories[skill.category].color);
+                
+                const starMaterial = new THREE.MeshBasicMaterial({ 
+                    color: color, 
+                    emissive: color, 
+                    emissiveIntensity: 0.5 
+                });
+                
+                const star = new THREE.Mesh(starGeometry, starMaterial);
+                
+                star.position.set(
+                    skill.position.x,
+                    skill.position.y,
+                    skill.position.z
+                );
+                
+                star.userData = skill;
+                
+                scene.add(star);
+                stars.push(star);
+                
+                createSkillLabel(star);
+            });
+            
+            createConnections();
+            
+            createBackgroundStars();
+        }
+        
+        function createSkillLabel(star) {
+            const label = document.createElement('div');
+            label.className = 'skill-label';
+            label.textContent = star.userData.name;
+            document.getElementById('ui-container').appendChild(label);
+            
+            skillLabels.push({
+                element: label,
+                star: star
+            });
+        }
+        
+        function updateSkillLabels() {
+            skillLabels.forEach(labelData => {
+                const star = labelData.star;
+                const label = labelData.element;
+                
+                if (!star.visible) {
+                    label.style.display = 'none';
+                    return;
+                }
+                
+                const vector = new THREE.Vector3();
+                vector.setFromMatrixPosition(star.matrixWorld);
+                
+                vector.project(camera);
+                
+                const x = (vector.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(vector.y * 0.5 + 0.5) + 1) * window.innerHeight;
+                
+                label.style.left = `${x}px`;
+                label.style.top = `${y - 25}px`;
+                
+                label.style.display = vector.z > 1 ? 'none' : 'block';
+            });
+        }
+        
+        function createConnections() {
+            const material = new THREE.LineBasicMaterial({ 
+                color: 0xffffff, 
+                opacity: 0.2, 
+                transparent: true 
+            });
+            
+            const categoryGroups = {};
+            skillsData.forEach(skill => {
+                if (!categoryGroups[skill.category]) {
+                    categoryGroups[skill.category] = [];
+                }
+                categoryGroups[skill.category].push(skill);
+            });
+            
+            Object.values(categoryGroups).forEach(category => {
+                for (let i = 0; i < category.length; i++) {
+                    for (let j = i + 1; j < category.length; j++) {
+                        const star1 = stars.find(star => star.userData.name === category[i].name);
+                        const star2 = stars.find(star => star.userData.name === category[j].name);
+                        
+                        if (star1 && star2) {
+                            const geometry = new THREE.BufferGeometry().setFromPoints([
+                                new THREE.Vector3(star1.position.x, star1.position.y, star1.position.z),
+                                new THREE.Vector3(star2.position.x, star2.position.y, star2.position.z)
+                            ]);
+                            
+                            const line = new THREE.Line(geometry, material);
+                            scene.add(line);
+                            constellations.push(line);
+                        }
+                    }
+                }
+            });
+        }
+        
+        function createBackgroundStars() {
+            const starGeometry = new THREE.SphereGeometry(0.03, 16, 16);
+            const starMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 });
+            
+            for (let i = 0; i < 300; i++) {
+                const star = new THREE.Mesh(starGeometry, starMaterial.clone());
+                
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                const radius = 15 + Math.random() * 25;
+                
+                star.position.set(
+                    radius * Math.sin(phi) * Math.cos(theta),
+                    radius * Math.sin(phi) * Math.sin(theta),
+                    radius * Math.cos(phi)
+                );
+                
+                scene.add(star);
+            }
+        }
+        
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        function onDocumentMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+            
+            if (isDragging) {
+                const deltaMove = {
+                    x: event.clientX - previousMousePosition.x,
+                    y: event.clientY - previousMousePosition.y
+                };
+                
+                scene.rotation.y += deltaMove.x * 0.01;
+                scene.rotation.x += deltaMove.y * 0.01;
+                
+                previousMousePosition = {
+                    x: event.clientX,
+                    y: event.clientY
+                };
+            }
+        }
+        
+        function onDocumentMouseDown(event) {
+            isDragging = true;
+            previousMousePosition = {
+                x: event.clientX,
+                y: event.clientY
+            };
+        }
+        
+        function onDocumentMouseUp() {
+            isDragging = false;
+        }
+        
+        function onDocumentMouseWheel(event) {
+            camera.position.z += event.deltaY * 0.01;
+            camera.position.z = Math.max(3, Math.min(20, camera.position.z));
+        }
+        
+        function onDocumentClick(event) {
+            if (isDragging) return;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(stars.filter(star => star.visible));
+            
+            if (intersects.length > 0) {
+                const skill = intersects[0].object.userData;
+                showSkillDetails(skill);
+            }
+        }
+        
+        function showSkillDetails(skill) {
+            const details = document.getElementById('star-details');
+            details.querySelector('h2').textContent = skill.name;
+            details.querySelectorAll('p')[0].textContent = skill.description;
+            
+            const projects = details.querySelectorAll('p')[1];
+            projects.textContent = `Projects: ${skill.projects.join(', ')}`;
+            
+            const proficiency = details.querySelectorAll('p')[2];
+            let level = 'Intermediate';
+            if (skill.proficiency >= 85) level = 'Expert';
+            else if (skill.proficiency >= 70) level = 'Advanced';
+            else if (skill.proficiency < 50) level = 'Beginner';
+            proficiency.textContent = `Proficiency: ${level} (${skill.proficiency}%) - ${skill.experience_years} year${skill.experience_years > 1 ? 's' : ''} experience`;
+            
+            details.style.display = 'block';
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (!isDragging) {
+                scene.rotation.y += 0.00;
+                scene.rotation.x += 0.00;
+            }
+            
+            const time = Date.now() * 0.001;
+            stars.forEach(star => {
+                if (star.visible) {
+                    const pulse = Math.sin(time * 2 + star.position.x + star.position.y) * 0.1 + 0.9;
+                    star.scale.set(pulse, pulse, pulse);
+                }
+            });
+            
+            updateSkillLabels();
+            
+            renderer.render(scene, camera);
+        }
+        
+        init();
+    </script>
+</body>
+</html>
